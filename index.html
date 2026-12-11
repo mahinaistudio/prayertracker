@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Prayer Tracker</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --primary: #1a5c2e;
+    --text: #212121;
+    --text-light: #757575;
+    --border: #e0e0e0;
+    --done: #2e7d32;
+    --missed: #c62828;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 14px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-bottom-left-radius: 24px;
+    border-bottom-right-radius: 24px;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.5);
+    position: relative;
+    z-index: 100;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; margin-bottom: 0; line-height: 1.2; }
+  .header .subtitle { font-size: 13px; opacity: 0.85; line-height: 1.2; }
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px;
+    margin: 0 8px 10px;
+    background: var(--card);
+    border-radius: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .nav-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+  }
+  .nav-side {
+    border: 2px solid var(--primary);
+    border-radius: 10px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: white;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+  .nav-side .icon { font-size: 18px; }
+  .nav-side:active { opacity: 0.7; transform: scale(0.95); }
+  .nav-arrow {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .nav-arrow:active { opacity: 0.7; transform: scale(0.92); }
+  .month-label {
+    font-size: 17px;
+    font-weight: 700;
+    min-width: 130px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .month-label:active { opacity: 0.7; }
+  .card {
+    background: var(--card);
+    margin: 12px;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .progress-bar-container {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+  .progress-value {
+    font-size: 13px;
+    color: var(--text-light);
+    margin-top: 6px;
+    text-align: right;
+    font-weight: 600;
+  }
+  .kaza-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .kaza-cell {
+    text-align: center;
+    padding: 10px 2px;
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .kaza-cell .k-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-light);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .kaza-cell .k-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .kaza-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 14px;
+  }
+  .kaza-row .k-label { color: var(--text-light); font-size: 13px; font-weight: 500; }
+  .kaza-row .k-val { font-weight: 700; font-size: 16px; color: var(--missed); }
+  .day-list { padding: 0 16px; }
+  .day-row {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    padding: 10px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    scroll-margin-top: 140px;
+  }
+  .day-row.today { border: 2px solid var(--primary); }
+  .day-date {
+    width: 52px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .day-date .day-num { font-size: 18px; font-weight: 700; line-height: 1; margin-bottom: 2px; }
+  .day-date .day-name { font-size: 10px; color: var(--text-light); }
+  .prayer-checks {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+    justify-content: center;
+  }
+  .check-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .check-col .col-label {
+    font-size: 7px;
+    color: var(--text-light);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .check-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 16px;
+  }
+  .check-btn.checked {
+    background: var(--done);
+    border-color: var(--done);
+    color: white;
+  }
+  .check-btn:active { transform: scale(0.9); }
+  /* Future days: normal row, dashed "not yet" circles, no data. */
+  .day-row.future .check-btn {
+    background: #fcfdfc;
+    border: 2px dashed #c9d6cc;
+    cursor: default;
+  }
+  .day-row.future .check-btn::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dbe5dd;
+  }
+  .day-row.future .check-btn:active { transform: none; }
+  .day-row.future .check-btn.checked {
+    background: #f1f8f3;
+    border-style: solid;
+    border-color: #d8eadd;
+    color: #a9cdb1;
+  }
+  .day-row.future .check-btn.checked::after { content: none; }
+  .pct-lock {
+    width: 26px;
+    height: 26px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eef5f0;
+    color: #a8c2ae;
+  }
+  .pct-lock svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .day-pct {
+    width: 52px;
+    text-align: center;
+    flex-shrink: 0;
+    margin-right: 10px;
+  }
+  .day-pct .pct-value {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .day-pct .pct-value.full { color: var(--done); }
+  .day-pct .pct-value.mid { color: #f57f17; }
+  .day-pct .pct-value.low { color: var(--missed); }
+  .day-pct .pct-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 2px;
+    overflow: hidden;
+  }
+  .day-pct .pct-bar-fill {
+    height: 100%;
+    background: var(--done);
+    border-radius: 2px;
+    transition: width 0.2s;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--primary);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+    z-index: 300;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin: 20px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--text-light); margin-bottom: 20px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; }
+  .modal-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-btn.primary { background: var(--primary); color: white; }
+  .modal-btn.secondary { background: var(--border); color: var(--text); }
+  .year-kaza-list {
+    margin: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .year-kaza-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .year-kaza-item + .year-kaza-item { border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Prayer Tracker</h1>
+  <div class="subtitle">Safwan Al Mahin</div>
+</div>
+
+<div class="nav">
+  <button class="nav-side" onclick="fillMonth()"><span class="icon">&#10003;</span></button>
+  <div class="nav-center">
+    <button class="nav-arrow" onclick="prevMonth()">&#8249;</button>
+    <span class="month-label" id="monthLabel" onclick="goToday()"></span>
+    <button class="nav-arrow" onclick="nextMonth()">&#8250;</button>
+  </div>
+  <button class="nav-side" onclick="fixPrayers()"><span class="icon">&#8651;</span></button>
+</div>
+
+<div id="content"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="yearModal">
+  <div class="modal">
+    <h2>Happy New Year!</h2>
+    <p id="yearResetIntro">It's a new year. Here is the kaza that will carry over:</p>
+    <div id="yearKazaList" class="year-kaza-list"></div>
+    <p id="yearResetFooter" style="margin-top:14px">Reset the tracker and continue with this kaza?</p>
+    <div class="modal-btns">
+      <button class="modal-btn primary" onclick="resetYear()" style="width:100%">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fillModal">
+  <div class="modal">
+    <h2 id="fillModalTitle">Fill Month</h2>
+    <p id="fillModalText">Mark all prayers for September as done?</p>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeFillModal()">Cancel</button>
+      <button class="modal-btn primary" onclick="confirmFillMonth()">Fill</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="carriedModal">
+  <div class="modal">
+    <h2>Kaza Complete!</h2>
+    <p id="carriedModalText">You have finished all carried-over kaza. Remove this kaza page?</p>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeCarriedModal()">Later</button>
+      <button class="modal-btn primary" onclick="removeCarriedPage()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PRAYERS = ['Fajr','Zuhr','Asr','Maghrib','Isha'];
+const PRAYER_KEYS = ['fajr','zuhr','asr','maghrib','isha'];
+const RAKAT = { fajr: 2, zuhr: 4, asr: 4, maghrib: 3, isha: 7 };
+const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+let currentYear = 2026;
+let currentMonth = new Date().getMonth();
+let data = {};
+let showingKazaPage = false;
+let carriedKaza = { fajr: 0, zuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+let carriedKazaDone = {};
+let carriedPageRemoved = false;
+let prevYear = 2026;
+let showCarriedComplete = false;
+
+// IndexedDB
+let db = null;
+const DB_NAME = 'PrayerTrackerDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'trackerData';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_NAME)) {
+        d.createObjectStore(STORE_NAME);
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+function dbGet(key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbSet(key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.put(value, key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+
+async function loadData() {
+  try {
+    await openDB();
+    const saved = await dbGet('mainData');
+    if (saved) {
+      data = saved.data || {};
+      currentYear = saved.currentYear || 2026;
+      carriedKaza = saved.carriedKaza || { fajr: 0, zuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+      carriedKazaDone = saved.carriedKazaDone || {};
+      carriedPageRemoved = saved.carriedPageRemoved || false;
+      prevYear = saved.prevYear || 2026;
+      showCarriedComplete = saved.showCarriedComplete || false;
+      showingKazaPage = false; // always reopen on today's month
+    }
+  } catch(e) { data = {}; }
+}
+
+async function saveData() {
+  try {
+    await dbSet('mainData', {
+      data, currentYear,
+      carriedKaza, carriedKazaDone, carriedPageRemoved, prevYear,
+      showCarriedComplete
+    });
+  } catch(e) {}
+}
+
+function getKey(y, m) { return `${y}-${m}`; }
+
+function getDayData(y, m, d) {
+  const key = getKey(y, m);
+  if (!data[key]) data[key] = {};
+  if (!data[key][d]) data[key][d] = { fajr: false, zuhr: false, asr: false, maghrib: false, isha: false };
+  return data[key][d];
+}
+
+function isFutureDay(y, m, d) {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return new Date(y, m, d) > todayStart;
+}
+
+function togglePrayer(y, m, d, prayer) {
+  if (isFutureDay(y, m, d)) return; // future days are locked
+  const dayData = getDayData(y, m, d);
+  dayData[prayer] = !dayData[prayer];
+  saveData();
+  render();
+}
+
+function getCompletion(y, m, d) {
+  const dayData = getDayData(y, m, d);
+  let count = 0;
+  PRAYER_KEYS.forEach(k => { if (dayData[k]) count++; });
+  return count / 5;
+}
+
+function getCarriedRemaining(k) {
+  let done = 0;
+  for (let i = 1; i <= carriedKaza[k]; i++) {
+    if (carriedKazaDone[k + '-' + i]) done++;
+  }
+  return Math.max(0, carriedKaza[k] - done);
+}
+
+// The carried page only counts as part of the year once the year has moved on.
+function getActiveCarriedRemaining(k) {
+  if (currentYear <= prevYear || carriedPageRemoved) return 0;
+  return getCarriedRemaining(k);
+}
+
+function hasCarriedKaza() {
+  return !carriedPageRemoved && PRAYER_KEYS.some(k => getCarriedRemaining(k) > 0);
+}
+
+// Kaza: cumulative from Jan 1 to yesterday of viewed month
+function getKazaData(y, m) {
+  const today = new Date();
+  const isCurrentMonth = (y === today.getFullYear() && m === today.getMonth());
+  const isPastMonth = (y < today.getFullYear() || (y === today.getFullYear() && m < today.getMonth()));
+
+  let endDate;
+  if (isPastMonth) {
+    endDate = new Date(y, m, getDaysInMonth(y, m));
+  } else if (isCurrentMonth) {
+    endDate = new Date(y, m, today.getDate() - 1);
+  } else {
+    // Future month: same as current month
+    const cm = today.getMonth();
+    const cy = today.getFullYear();
+    endDate = new Date(cy, cm, today.getDate() - 1);
+  }
+
+  const startDate = new Date(currentYear, 0, 1);
+  let totalDone = { fajr: 0, zuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+
+  const cur = new Date(startDate);
+  while (cur <= endDate) {
+    const dayData = getDayData(cur.getFullYear(), cur.getMonth(), cur.getDate());
+    PRAYER_KEYS.forEach(k => { if (dayData[k]) totalDone[k]++; });
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  const totalDays = Math.max(0, Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1);
+  const kaza = {};
+  PRAYER_KEYS.forEach(k => {
+    kaza[k] = totalDays - totalDone[k] + getActiveCarriedRemaining(k);
+  });
+
+  return { kaza };
+}
+
+function getPrayerPerDay(kaza) {
+  const today = new Date();
+  const daysInCurrentMonth = getDaysInMonth(currentYear, currentMonth);
+  const isCurrentMonth = (currentYear === today.getFullYear() && currentMonth === today.getMonth());
+  const daysRemaining = isCurrentMonth ? (daysInCurrentMonth - today.getDate() + 1) : 0;
+
+  if (daysRemaining <= 0) return { perDay: 0, perWakt: 0, perRakatWakt: 0, perRakatDay: 0 };
+
+  const totalPrayers = PRAYER_KEYS.reduce((s, k) => s + kaza[k], 0);
+  const totalRakat = PRAYER_KEYS.reduce((s, k) => s + kaza[k] * RAKAT[k], 0);
+
+  const perDay = Math.ceil(totalPrayers / daysRemaining);
+  const perWakt = Math.ceil(totalPrayers / daysRemaining / 5);
+  const perRakatDay = Math.ceil(totalRakat / daysRemaining);
+  const perRakatWakt = Math.ceil(totalRakat / daysRemaining / 5);
+
+  return { perDay, perWakt, perRakatWakt, perRakatDay };
+}
+
+function getMonthCompletion(y, m) {
+  const days = getDaysInMonth(y, m);
+  let total = 0;
+  for (let d = 1; d <= days; d++) {
+    total += getCompletion(y, m, d);
+  }
+  return total / days;
+}
+
+function render() {
+  if (showingKazaPage) { renderKazaPage(); return; }
+
+  const days = getDaysInMonth(currentYear, currentMonth);
+  const today = new Date();
+  const isCurrentMonth = (currentYear === today.getFullYear() && currentMonth === today.getMonth());
+  const todayDate = today.getDate();
+
+  document.getElementById('monthLabel').textContent = `${MONTHS[currentMonth]} ${currentYear}`;
+
+  const kazaInfo = getKazaData(currentYear, currentMonth);
+  const ppd = getPrayerPerDay(kazaInfo.kaza);
+  const monthPct = getMonthCompletion(currentYear, currentMonth);
+
+  let html = '';
+
+  // 1. Month Progress
+  html += `<div class="card">
+    <div class="card-title">Month Progress</div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" style="width:${monthPct * 100}%"></div>
+    </div>
+    <div class="progress-value">${Math.round(monthPct * 100)}% complete</div>
+  </div>`;
+
+  // 2. Kaza Namaz Summary
+  html += `<div class="card">
+    <div class="card-title">Kaza Namaz Summary</div>
+    <div class="kaza-grid">
+      ${PRAYER_KEYS.map((k, i) => `<div class="kaza-cell"><span class="k-label">${PRAYERS[i]}</span><span class="k-value">${kazaInfo.kaza[k]}</span></div>`).join('')}
+    </div>`;
+  if (isCurrentMonth) {
+    html += `<div class="kaza-row"><span class="k-label">Prayer/Day Needed</span><span class="k-val">${ppd.perDay}</span></div>
+    <div class="kaza-row" style="border-top:1px solid var(--border);"><span class="k-label">Prayer/Wakt Needed</span><span class="k-val">${ppd.perWakt}</span></div>
+    <div class="kaza-row" style="border-top:1px solid var(--border);"><span class="k-label">Rakat/Day Needed</span><span class="k-val">${ppd.perRakatDay}</span></div>
+    <div class="kaza-row" style="border-top:1px solid var(--border);"><span class="k-label">Rakat/Wakt Needed</span><span class="k-val">${ppd.perRakatWakt}</span></div>`;
+  }
+  html += `</div>`;
+
+  // 3. Day checklist
+  html += '<div class="day-list">';
+  for (let d = 1; d <= days; d++) {
+    const dayData = getDayData(currentYear, currentMonth, d);
+    const dt = new Date(currentYear, currentMonth, d);
+    const dayName = DAYS_SHORT[dt.getDay()];
+    const pct = getCompletion(currentYear, currentMonth, d);
+    const isToday = isCurrentMonth && d === todayDate;
+    const isFuture = isFutureDay(currentYear, currentMonth, d);
+
+    let pctClass = 'full';
+    let pctColor = 'var(--done)';
+    if (pct < 1 && pct > 0) { pctClass = 'mid'; pctColor = '#f57f17'; }
+    if (pct === 0) { pctClass = 'low'; pctColor = 'var(--missed)'; }
+
+    html += `<div class="day-row ${isToday ? 'today' : ''}${isFuture ? ' future' : ''}" id="day-${d}">
+      <div class="day-date">
+        <div class="day-num">${d}</div>
+        <div class="day-name">${dayName}</div>
+      </div>
+      <div class="prayer-checks">
+        ${PRAYER_KEYS.map((k, i) => {
+          const tap = isFuture ? '' : ` onclick="togglePrayer(${currentYear},${currentMonth},${d},'${k}')"`;
+          return `<div class="check-col">
+            <span class="col-label">${PRAYERS[i].substring(0,3)}</span>
+            <div class="check-btn ${dayData[k] ? 'checked' : ''}"${tap}>${dayData[k] ? '&#10003;' : ''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="day-pct">
+        ${isFuture
+          ? `<div class="pct-lock" aria-label="Not available yet"><svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"></rect><path d="M8 10V7.5a4 4 0 0 1 8 0V10"></path></svg></div>`
+          : `<div class="pct-value ${pctClass}">${Math.round(pct * 100)}%</div>
+             <div class="pct-bar"><div class="pct-bar-fill" style="width:${pct * 100}%;background:${pctColor}"></div></div>`}
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+
+  document.getElementById('content').innerHTML = html;
+}
+
+function prevMonth() {
+  if (showingKazaPage) return;
+  if (currentMonth === 0) {
+    if (hasCarriedKaza()) {
+      showingKazaPage = true;
+      saveData();
+      render();
+    }
+    return;
+  }
+  currentMonth--;
+  render();
+}
+
+function renderKazaPage() {
+  document.getElementById('monthLabel').textContent = 'Kaza ' + prevYear;
+
+  const remaining = {};
+  PRAYER_KEYS.forEach(k => remaining[k] = getCarriedRemaining(k));
+  const maxRows = Math.max(1, ...PRAYER_KEYS.map(k => carriedKaza[k]));
+  const doneCount = PRAYER_KEYS.reduce((s, k) => s + (carriedKaza[k] - remaining[k]), 0);
+  const totalCount = PRAYER_KEYS.reduce((s, k) => s + carriedKaza[k], 0);
+  const pct = totalCount > 0 ? doneCount / totalCount : 1;
+
+  let html = '';
+
+  html += `<div class="card">
+    <div class="card-title">Progress</div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" style="width:${pct * 100}%"></div>
+    </div>
+    <div class="progress-value">${Math.round(pct * 100)}% complete</div>
+  </div>`;
+
+  html += `<div class="card">
+    <div class="card-title">Kaza Namaz Summary</div>
+    <div class="kaza-grid">
+      ${PRAYER_KEYS.map((k, i) => `<div class="kaza-cell"><span class="k-label">${PRAYERS[i]}</span><span class="k-value">${remaining[k]}</span></div>`).join('')}
+    </div>
+    <div class="kaza-row"><span class="k-label">Total Kaza Remaining</span><span class="k-val">${Math.max(0, totalCount - doneCount)}</span></div>
+  </div>`;
+
+  html += '<div class="day-list">';
+  for (let r = 1; r <= maxRows; r++) {
+    html += `<div class="day-row" id="kaza-${r}">
+      <div class="day-date">
+        <div class="day-num">${r}</div>
+      </div>
+      <div class="prayer-checks">
+        ${PRAYER_KEYS.map((k, i) => {
+          if (r > carriedKaza[k]) return '';
+          const done = !!carriedKazaDone[k + '-' + r];
+          return `<div class="check-col">
+            <span class="col-label">${PRAYERS[i].substring(0,3)}</span>
+            <div class="check-btn ${done ? 'checked' : ''}" onclick="toggleCarried('${k}',${r})">${done ? '&#10003;' : ''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${rowPct(r)}
+    </div>`;
+  }
+  html += '</div>';
+
+  document.getElementById('content').innerHTML = html;
+ }
+
+function rowPct(r) {
+  const total = PRAYER_KEYS.filter(k => r <= carriedKaza[k]).length;
+  const done = PRAYER_KEYS.filter(k => r <= carriedKaza[k] && carriedKazaDone[k + '-' + r]).length;
+  const pct = total > 0 ? done / total : 0;
+  let color = 'var(--done)';
+  if (pct < 1 && pct > 0) color = '#f57f17';
+  if (pct === 0) color = 'var(--missed)';
+  return `<div class="day-pct">
+    <div class="pct-value" style="color:${color}">${Math.round(pct * 100)}%</div>
+    <div class="pct-bar"><div class="pct-bar-fill" style="width:${pct * 100}%;background:${color}"></div></div>
+  </div>`;
+}
+
+function toggleCarried(k, serial) {
+  const key = k + '-' + serial;
+  if (serial <= carriedKaza[k]) {
+    carriedKazaDone[key] = !carriedKazaDone[key];
+  }
+  saveData();
+  render();
+  checkCarriedComplete();
+}
+
+function checkCarriedComplete() {
+  if (carriedPageRemoved) return;
+  const remaining = PRAYER_KEYS.some(k => getCarriedRemaining(k) > 0);
+  if (!remaining) {
+    showCarriedComplete = true;
+    saveData();
+    document.getElementById('carriedModalText').textContent =
+      'You have finished all carried-over kaza from ' + prevYear + '. Remove this kaza page?';
+    document.getElementById('carriedModal').classList.add('show');
+  }
+}
+
+function removeCarriedPage() {
+  carriedPageRemoved = true;
+  showCarriedComplete = false;
+  carriedKazaDone = {};
+  showingKazaPage = false;
+  document.getElementById('carriedModal').classList.remove('show');
+  saveData();
+  render();
+  showToast('Kaza page removed');
+}
+
+function closeCarriedModal() {
+  document.getElementById('carriedModal').classList.remove('show');
+}
+
+function nextMonth() {
+  if (showingKazaPage) {
+    showingKazaPage = false;
+    currentMonth = 0;
+    render();
+    return;
+  }
+  const now = new Date();
+  const nextM = currentMonth + 1;
+  const nextY = nextM > 11 ? currentYear + 1 : currentYear;
+  const nm = nextM > 11 ? 0 : nextM;
+  if (nextY > now.getFullYear()) return;
+  if (nextY === now.getFullYear() && nm > now.getMonth()) return;
+  currentMonth = nm;
+  currentYear = nextY;
+  render();
+}
+
+function goToday() {
+  const now = new Date();
+  currentYear = now.getFullYear();
+  currentMonth = now.getMonth();
+  showingKazaPage = false;
+  render();
+  setTimeout(() => {
+    const el = document.getElementById('day-' + now.getDate());
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+}
+
+function isDayFullyDone(y, m, d) {
+  const dayData = getDayData(y, m, d);
+  return PRAYER_KEYS.every(k => dayData[k]);
+}
+
+// How many days Fill should touch: up to today for the running month,
+// the whole month for any past month.
+function getFillEndDay(y, m) {
+  const now = new Date();
+  const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
+  if (isCurrentMonth) return now.getDate();
+  return getDaysInMonth(y, m);
+}
+
+// "Filled" means every day up to the fill end is fully ticked.
+// This is read from the real checkboxes, never from a saved flag.
+function isMonthFullyFilled(y, m) {
+  const end = getFillEndDay(y, m);
+  for (let d = 1; d <= end; d++) {
+    if (!isDayFullyDone(y, m, d)) return false;
+  }
+  return true;
+}
+
+function fillMonth() {
+  if (showingKazaPage) {
+    const allDone = PRAYER_KEYS.every(k => getCarriedRemaining(k) === 0);
+    if (!allDone) {
+      document.getElementById('fillModalTitle').textContent = 'Fill Kaza';
+      document.getElementById('fillModalText').textContent = 'Mark all kaza prayers as done?';
+      document.getElementById('fillModal').classList.add('show');
+      return;
+    }
+    doFillKaza();
+    return;
+  }
+  if (!isMonthFullyFilled(currentYear, currentMonth)) {
+    const now = new Date();
+    const isCurrentMonth = (currentYear === now.getFullYear() && currentMonth === now.getMonth());
+    document.getElementById('fillModalTitle').textContent = 'Fill Month';
+    document.getElementById('fillModalText').textContent = isCurrentMonth
+      ? 'Mark all prayers from ' + MONTHS[currentMonth] + ' 1 to today as done?'
+      : 'Mark all prayers for ' + MONTHS[currentMonth] + ' as done?';
+    document.getElementById('fillModal').classList.add('show');
+    return;
+  }
+  doFillMonth();
+}
+
+function doFillMonth() {
+  const days = getDaysInMonth(currentYear, currentMonth);
+  const filled = isMonthFullyFilled(currentYear, currentMonth);
+
+  if (filled) {
+    // Unfill: make the whole month blank, including any stray future marks.
+    for (let d = 1; d <= days; d++) {
+      const dayData = getDayData(currentYear, currentMonth, d);
+      PRAYER_KEYS.forEach(k => { dayData[k] = false; });
+    }
+    showToast('All prayers unmarked for ' + MONTHS[currentMonth]);
+  } else {
+    // Fill only up to today for the running month; whole month for past ones.
+    const end = getFillEndDay(currentYear, currentMonth);
+    for (let d = 1; d <= end; d++) {
+      const dayData = getDayData(currentYear, currentMonth, d);
+      PRAYER_KEYS.forEach(k => { dayData[k] = true; });
+    }
+    const endLabel = end < days ? ' (up to today)' : '';
+    showToast('All prayers marked for ' + MONTHS[currentMonth] + endLabel);
+  }
+
+  saveData();
+  render();
+}
+
+function confirmFillMonth() {
+  document.getElementById('fillModal').classList.remove('show');
+  if (showingKazaPage) {
+    doFillKaza();
+  } else {
+    doFillMonth();
+  }
+}
+
+function doFillKaza() {
+  const allDone = PRAYER_KEYS.every(k => getCarriedRemaining(k) === 0);
+  PRAYER_KEYS.forEach(k => {
+    for (let i = 1; i <= carriedKaza[k]; i++) {
+      carriedKazaDone[k + '-' + i] = !allDone;
+    }
+  });
+  saveData();
+  render();
+  checkCarriedComplete();
+  showToast(allDone ? 'All kaza unmarked' : 'All kaza marked as done');
+}
+
+function closeFillModal() {
+  document.getElementById('fillModal').classList.remove('show');
+}
+
+function balanceCarriedPage() {
+  const before = {};
+  const counts = {};
+  PRAYER_KEYS.forEach(k => {
+    before[k] = [];
+    counts[k] = 0;
+    for (let i = 1; i <= carriedKaza[k]; i++) {
+      const done = !!carriedKazaDone[k + '-' + i];
+      before[k].push(done);
+      if (done) counts[k]++;
+    }
+  });
+
+  carriedKazaDone = {};
+  PRAYER_KEYS.forEach(k => {
+    for (let i = 1; i <= counts[k]; i++) carriedKazaDone[k + '-' + i] = true;
+  });
+
+  let changed = false;
+  PRAYER_KEYS.forEach(k => {
+    for (let i = 1; i <= carriedKaza[k]; i++) {
+      if (!!carriedKazaDone[k + '-' + i] !== before[k][i - 1]) changed = true;
+    }
+  });
+
+  saveData();
+  render();
+  checkCarriedComplete();
+  showToast(changed ? 'Prayers redistributed to oldest days' : 'No prayers to redistribute');
+}
+
+function fixPrayers() {
+  if (showingKazaPage) {
+    balanceCarriedPage();
+    return;
+  }
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const excludeStart = new Date(todayStart);
+  excludeStart.setDate(excludeStart.getDate() - 2);
+  const daysInYear = isLeapYear(currentYear) ? 366 : 365;
+
+  const dates = [];
+  for (let d = 0; d < daysInYear; d++) {
+    const dt = new Date(currentYear, 0, 1);
+    dt.setDate(dt.getDate() + d);
+    if (dt >= excludeStart) break;
+    dates.push(new Date(dt));
+  }
+
+  // The Kaza page is the oldest part of the timeline: fill it first.
+  const useCarried = !carriedPageRemoved && PRAYER_KEYS.some(k => carriedKaza[k] > 0);
+
+  const beforeCarried = {};
+  PRAYER_KEYS.forEach(k => {
+    beforeCarried[k] = [];
+    for (let i = 1; i <= carriedKaza[k]; i++) {
+      beforeCarried[k].push(!!carriedKazaDone[k + '-' + i]);
+    }
+  });
+  const beforeDates = dates.map(dt => {
+    const dayData = getDayData(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    return PRAYER_KEYS.map(k => !!dayData[k]);
+  });
+
+  const counts = { fajr: 0, zuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+  if (useCarried) {
+    PRAYER_KEYS.forEach(k => {
+      for (let i = 1; i <= carriedKaza[k]; i++) {
+        if (carriedKazaDone[k + '-' + i]) counts[k]++;
+      }
+    });
+  }
+  dates.forEach(dt => {
+    const dayData = getDayData(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    PRAYER_KEYS.forEach(k => { if (dayData[k]) counts[k]++; });
+  });
+
+  if (useCarried) carriedKazaDone = {};
+  dates.forEach(dt => {
+    const dayData = getDayData(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    PRAYER_KEYS.forEach(k => { dayData[k] = false; });
+  });
+
+  let changed = false;
+  if (useCarried) {
+    PRAYER_KEYS.forEach(k => {
+      for (let i = 1; i <= carriedKaza[k] && counts[k] > 0; i++) {
+        carriedKazaDone[k + '-' + i] = true;
+        counts[k]--;
+      }
+    });
+  }
+
+  dates.forEach((dt, idx) => {
+    const dayData = getDayData(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    PRAYER_KEYS.forEach((k, ki) => {
+      if (counts[k] > 0) {
+        dayData[k] = true;
+        counts[k]--;
+      }
+      if (dayData[k] !== beforeDates[idx][ki]) changed = true;
+    });
+  });
+
+  if (useCarried) {
+    PRAYER_KEYS.forEach(k => {
+      for (let i = 1; i <= carriedKaza[k]; i++) {
+        if (!!carriedKazaDone[k + '-' + i] !== beforeCarried[k][i - 1]) changed = true;
+      }
+    });
+  }
+
+  saveData();
+  render();
+  if (useCarried) checkCarriedComplete();
+  showToast(changed ? 'Prayers redistributed to oldest days' : 'No prayers to redistribute');
+}
+
+function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function computePastYearKaza(y) {
+  const counts = { fajr: 0, zuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+  const daysInYear = isLeapYear(y) ? 366 : 365;
+  for (let d = 0; d < daysInYear; d++) {
+    const dt = new Date(y, 0, 1);
+    dt.setDate(dt.getDate() + d);
+    const dayData = getDayData(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    PRAYER_KEYS.forEach(k => { if (!dayData[k]) counts[k]++; });
+  }
+  return counts;
+}
+
+function checkYearReset() {
+  const now = new Date();
+  if (now.getFullYear() > currentYear) {
+    const nowYear = now.getFullYear();
+    const pending = computePastYearKaza(currentYear);
+    // App closed for more than one year: count every skipped year as fully missed.
+    for (let y = currentYear + 1; y < nowYear; y++) {
+      const days = isLeapYear(y) ? 366 : 365;
+      PRAYER_KEYS.forEach(k => { pending[k] += days; });
+    }
+    PRAYER_KEYS.forEach(k => { pending[k] += getActiveCarriedRemaining(k); });
+    const totalPending = PRAYER_KEYS.reduce((s, k) => s + pending[k], 0);
+    let listHtml = '';
+    const intro = document.getElementById('yearResetIntro');
+    const footer = document.getElementById('yearResetFooter');
+
+    if (totalPending > 0) {
+      PRAYER_KEYS.forEach((k, i) => {
+        if (pending[k] > 0) {
+          listHtml += `<div class="year-kaza-item"><span>${PRAYERS[i]}</span><span>${pending[k]}</span></div>`;
+        }
+      });
+      intro.textContent = "It's a new year. Here is the kaza that will carry over:";
+      footer.textContent = 'Reset the tracker and continue with this kaza?';
+    } else {
+      // Clean year: same layout, all five prayers at 0.
+      PRAYER_KEYS.forEach((k, i) => {
+        listHtml += `<div class="year-kaza-item"><span>${PRAYERS[i]}</span><span>0</span></div>`;
+      });
+      intro.textContent = "It's a new year. No kaza to carry over";
+      footer.textContent = 'Reset the tracker and continue to ' + now.getFullYear() + '?';
+    }
+
+    document.getElementById('yearKazaList').innerHTML = listHtml;
+    document.getElementById('yearModal').classList.add('show');
+  }
+}
+
+function closeYearModal() {
+  document.getElementById('yearModal').classList.remove('show');
+}
+
+function resetYear() {
+  const now = new Date();
+  const oldYear = currentYear;
+  const newYear = now.getFullYear();
+  const past = computePastYearKaza(oldYear);
+  // App closed for more than one year: count every skipped year as fully missed.
+  for (let y = oldYear + 1; y < newYear; y++) {
+    const days = isLeapYear(y) ? 366 : 365;
+    PRAYER_KEYS.forEach(k => { past[k] += days; });
+  }
+  // Keep whatever is still unfinished on the carried page instead of dropping it.
+  PRAYER_KEYS.forEach(k => { past[k] += getActiveCarriedRemaining(k); });
+  carriedKaza = past;
+  // Label the merged page with the year just before the new one (e.g. "Kaza 2027").
+  prevYear = newYear - 1;
+  currentYear = newYear;
+  currentMonth = 0;
+  data = {};
+  carriedKazaDone = {};
+  carriedPageRemoved = false;
+  showCarriedComplete = false;
+  showingKazaPage = false;
+  closeYearModal();
+  saveData();
+  render();
+  showToast('Tracker reset for ' + currentYear);
+}
+
+loadData().then(() => {
+  checkYearReset();
+  render();
+  if (showCarriedComplete && !carriedPageRemoved &&
+      PRAYER_KEYS.every(k => getCarriedRemaining(k) === 0)) {
+    document.getElementById('carriedModal').classList.add('show');
+  }
+});
+</script>
+</body>
+</html>
