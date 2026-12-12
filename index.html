@@ -40,7 +40,7 @@
     z-index: 100;
   }
   .header h1 { font-size: 20px; font-weight: 600; margin-bottom: 0; line-height: 1.2; }
-  .header .subtitle { font-size: 13px; opacity: 0.85; line-height: 1.2; }
+  .header .subtitle { font-size: 13px; opacity: 0.85; line-height: 1.2; min-height: 16px; }
   .nav {
     display: flex;
     align-items: center;
@@ -347,6 +347,19 @@
   }
   .modal-btn.primary { background: var(--primary); color: white; }
   .modal-btn.secondary { background: var(--border); color: var(--text); }
+  .name-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: white;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  .name-input:focus { border-color: var(--primary); }
   .year-kaza-list {
     margin: 8px 0;
     border: 1px solid var(--border);
@@ -367,7 +380,7 @@
 
 <div class="header">
   <h1>Prayer Tracker</h1>
-  <div class="subtitle">Safwan Al Mahin</div>
+  <div class="subtitle" id="userName"></div>
 </div>
 
 <div class="nav">
@@ -383,6 +396,19 @@
 <div id="content"></div>
 
 <div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="nameModal">
+  <div class="modal">
+    <h2>Welcome!</h2>
+    <p>Enter your name. It will be shown in the header on this device.</p>
+    <input id="nameInput" class="name-input" type="text" maxlength="30"
+           placeholder="Your name" autocomplete="name"
+           onkeydown="if(event.key==='Enter')saveName()">
+    <div class="modal-btns">
+      <button class="modal-btn primary" onclick="saveName()" style="width:100%">Continue</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-overlay" id="yearModal">
   <div class="modal">
@@ -434,6 +460,7 @@ let carriedKazaDone = {};
 let carriedPageRemoved = false;
 let prevYear = 2026;
 let showCarriedComplete = false;
+let userName = '';
 
 // IndexedDB
 let db = null;
@@ -477,9 +504,30 @@ function dbSet(key, value) {
 
 function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
 
+// The name is asked once per device and stored next to the tracker data.
+function showNameModal() {
+  document.getElementById('nameModal').classList.add('show');
+  const inp = document.getElementById('nameInput');
+  inp.value = '';
+  setTimeout(() => inp.focus(), 50);
+}
+
+function saveName() {
+  const inp = document.getElementById('nameInput');
+  const name = (inp.value || '').replace(/\s+/g, ' ').trim();
+  if (!name) { inp.focus(); return; }  // no name, no app
+  userName = name;
+  document.getElementById('userName').textContent = name;
+  document.getElementById('nameModal').classList.remove('show');
+  if (db) dbSet('userName', name).catch(() => {});
+  runStartupModals();
+}
+
 async function loadData() {
   try {
     await openDB();
+    const savedName = await dbGet('userName');
+    if (typeof savedName === 'string' && savedName.trim()) userName = savedName.trim();
     const saved = await dbGet('mainData');
     if (saved) {
       data = saved.data || {};
@@ -1155,13 +1203,19 @@ function resetYear() {
   showToast('Tracker reset for ' + currentYear);
 }
 
-loadData().then(() => {
+function runStartupModals() {
   checkYearReset();
-  render();
   if (showCarriedComplete && !carriedPageRemoved &&
       PRAYER_KEYS.every(k => getCarriedRemaining(k) === 0)) {
     document.getElementById('carriedModal').classList.add('show');
   }
+}
+
+loadData().then(() => {
+  document.getElementById('userName').textContent = userName;
+  render();
+  if (!userName) { showNameModal(); return; } // the name comes first
+  runStartupModals();
 });
 </script>
 </body>
